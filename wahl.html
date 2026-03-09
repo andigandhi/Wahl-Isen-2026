@@ -170,7 +170,7 @@ function updateChart(){
   chart=new Chart(document.getElementById("chart"),{
     type:'bar',
     data:{labels:labels,datasets:[{label:'Stimmenanteil %',data:data,backgroundColor:'#2563eb'}]},
-    options:{responsive:true,scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'}}}}
+    options:{responsive:true,scales:{y:{min:0,ticks:{callback:v=>v+'%'}}}}
   });
 }
 
@@ -188,7 +188,7 @@ function updateStackedChart(){
   stackedChart=new Chart(document.getElementById("stackedChart"),{
     type:'bar',
     data:{labels:labels,datasets:datasets},
-    options:{responsive:true,scales:{x:{stacked:true},y:{stacked:true,min:0,max:100,ticks:{callback:v=>v+'%'}}}}
+    options:{responsive:true,scales:{x:{stacked:true},y:{stacked:true,min:0,ticks:{callback:v=>v+'%'}}}}
   });
 }
 
@@ -212,23 +212,46 @@ function updateTables(){
 
 function updateHeatmap(){
   const container=document.getElementById('heatmap'); container.innerHTML='';
-  let top=overallData.sort((a,b)=>b.stimmen-a.stimmen).slice(0,20);
+  let top=districtData.sort((a,b)=>b.stimmen-a.stimmen).filter((v,i,a)=>a.findIndex(t=>t.kandidat===v.kandidat)===i).slice(0,20);
   let districtsList=[...new Set(districtData.map(r=>r.bezirk))];
   container.style.gridTemplateColumns=`150px repeat(${districtsList.length},1fr)`;
-  container.appendChild(document.createElement('div'));
-  districtsList.forEach(d=>{ let h=document.createElement('div'); h.textContent=d; container.appendChild(h); });
+
+  // Find max percentage for auto-scaling
+  let maxPercent=0;
   top.forEach(v=>{
+    districtsList.forEach(d=>{
+      let val=districtData.filter(r=>r.kandidat===v.kandidat && r.bezirk===d).reduce((s,r)=>s+r.stimmen,0);
+      let totalVotes=districtData.filter(r=>r.bezirk===d).reduce((s,r)=>s+r.stimmen,0);
+      let percent=totalVotes? (val/totalVotes)*100:0;
+      if(percent>maxPercent) maxPercent=percent;
+    });
+  });
+
+  // Top-left empty cell
+  container.appendChild(document.createElement('div'));
+
+  // Header row with district names
+  districtsList.forEach(d=>{ let h=document.createElement('div'); h.textContent=d; container.appendChild(h); });
+
+  // Rows for each top candidate
+  top.forEach(v=>{
+    // Candidate name label
     let label=document.createElement('div'); label.textContent=v.kandidat; container.appendChild(label);
+
+    // Heat cells for each district
     districtsList.forEach(d=>{
       let val=districtData.filter(r=>r.kandidat===v.kandidat && r.bezirk===d).reduce((s,r)=>s+r.stimmen,0);
       let totalVotes=districtData.filter(r=>r.bezirk===d).reduce((s,r)=>s+r.stimmen,0);
       let percent=totalVotes? (val/totalVotes)*100:0;
       let cell=document.createElement('div');
       cell.className='heatcell';
-      cell.style.background=`rgba(37,99,235,${0.2 + percent/100 * 0.8})`;
+      // Auto-scale opacity based on max percentage found
+      let opacity=maxPercent>0 ? 0.2 + (percent/maxPercent * 0.8) : 0.2;
+      cell.style.background=`rgba(37,99,235,${opacity})`;
       cell.textContent=`${percent.toFixed(1)}%`;
       container.appendChild(cell);
     });
+
   });
 }
 </script>
