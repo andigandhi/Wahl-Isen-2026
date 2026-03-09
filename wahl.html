@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<title>Wahl Analyse Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#f5f7fa;margin:0;padding:40px;color:#1f2937}
+h1{margin-bottom:25px}
+.dashboard{display:grid;grid-template-columns:1fr 1fr;gap:25px}
+.card{background:white;border-radius:16px;padding:25px;box-shadow:0 10px 30px rgba(0,0,0,0.08)}
+.full{grid-column:1/-1}
+#dropzone{border:2px dashed #9aa5b1;border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:0.2s}
+#dropzone.dragover{border-color:#2563eb;background:#eff6ff}
+select{padding:8px 12px;border-radius:8px;border:1px solid #d1d5db;margin-top:8px;margin-bottom:10px}
+button{padding:8px 14px;border-radius:8px;border:none;background:#2563eb;color:white;cursor:pointer;margin-right:10px}
+button.active{background:#1e40af}
+.table-wrap{max-height:350px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left}
+th{background:#f1f5f9}
+.status{font-weight:600}
+.status.Gewählt{color:#16a34a}
+.status.Nachrücker{color:#d97706}
+.heatmap{display:grid;gap:4px}
+.heatcell{padding:6px;font-size:12px;text-align:center;border-radius:4px;color:white}
+</style>
+</head>
+
+<body>
+<h1>📊 Wahl Analyse Dashboard</h1>
+
+<div class="card full">
+<div id="dropzone">CSV Dateien hier hineinziehen oder klicken</div>
+<input type="file" id="fileInput" multiple accept=".csv" style="display:none" />
+</div>
+
+<div class="dashboard">
+
+<div class="card">
+<h3>Analysemodus</h3>
+<button id="modeParty" class="active">Partei</button>
+<button id="modeCandidate">Kandidat</button>
+<br><br>
+<select id="selection"></select>
+<canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+<h3>Top Kandidaten</h3>
+<div class="table-wrap">
+<table id="candidateTable">
+<thead>
+<tr><th>Name</th><th>Partei</th><th>Stimmen</th><th>Status</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>Parteienvergleich pro Bezirk</h3>
+<canvas id="stackedChart"></canvas>
+</div>
+
+<div class="card">
+<h3>Listenplatz → erreichter Platz</h3>
+<div class="table-wrap">
+<table id="movementTable">
+<thead>
+<tr><th>Kandidat</th><th>Partei</th><th>Listenplatz</th><th>Erreicht</th><th>Δ</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+
+<div class="card full">
+<h3>Kandidaten‑Heatmap (Top 15)</h3>
+<div id="heatmap" class="heatmap"></div>
+</div>
+
+<div class="card full">
+<h3>Parteien Gesamt</h3>
+<div class="table-wrap">
+<table id="partyTable">
+<thead>
+<tr><th>Partei</th><th>Gesamtstimmen</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<script>
+const dropzone=document.getElementById("dropzone")
+const fileInput=document.getElementById("fileInput")
+let rows=[]
+let districts={}
+let chart
+let stackedChart
+let mode="party"
+
+dropzone.onclick=()=>fileInput.click()
+fileInput.addEventListener("change",e=>handleFiles(e.target.files))
+
+dropzone.addEventListener("dragover",e=>{e.preventDefault();dropzone.classList.add("dragover")})
+dropzone.addEventListener("dragleave",()=>dropzone.classList.remove("dragover"))
+dropzone.addEventListener("drop",e=>{e.preventDefault();dropzone.classList.remove("dragover");handleFiles(e.dataTransfer.files)})
+
+document.getElementById("modeParty").onclick=()=>{mode="party";setModeButtons();analyze()}
+document.getElementById("modeCandidate").onclick=()=>{mode="candidate";setModeButtons();analyze()}
+
+function setModeButtons(){
+document.getElementById("modeParty").classList.toggle("active",mode==="party")
+document.getElementById("modeCandidate").classList.toggle("active",mode==="candidate")
+}
+
+function handleFiles(files){
+for(const file of files){
+const district=file.name.replace('.csv','')
+Papa.parse(file,{header:true,complete:res=>{
+res.data.forEach(r=>{
+if(!r.Partei)return
+rows.push({
+partei:r.Partei,
+kandidat:r.Name,
+listen:parseInt(r["Listen-Nr."]||0),
+platz:parseInt(r["Erreichter Platz"]||0),
+stimmen:parseInt(r.Stimmen||0),
+status:r.Status,
+bezirk:district
+})
+})
+analyze()
+}})
+}
+}
+
+function analyze(){
+let partyTotals={}
+let candidateTotals={}
+let movement={}
+districts={}
+
+rows.forEach(r=>{
+if(!districts[r.bezirk])districts[r.bezirk]={}
+
+if(!districts[r.bezirk][r.partei])districts[r.bezirk][r.partei]=0
+if(!districts[r.bezirk][r.kandidat])districts[r.bezirk][r.kandidat]=0
+
+districts[r.bezirk][r.partei]+=r.stimmen
+
+districts[r.bezirk][r.kandidat]+=r.stimmen
+
+if(!partyTotals[r.partei])partyTotals[r.partei]=0
+partyTotals[r.partei]+=r.stimmen
+
+if(!candidateTotals[r.kandidat]){
+candidateTotals[r.kandidat]={stimmen:0,partei:r.partei,status:r.status}
+}
+candidateTotals[r.kandidat].stimmen+=r.stimmen
+
+movement[r.kandidat]={
+partei:r.partei,
+listen:r.listen,
+platz:r.platz,
+diff:r.listen-r.platz
+}
+})
+
+updateSelect(partyTotals,candidateTotals)
+updateChart()
+updateStackedChart()
+updateCandidateTable(candidateTotals)
+updatePartyTable(partyTotals)
+updateMovementTable(movement)
+updateHeatmap(candidateTotals)
+}
+
+function updateSelect(partyTotals,candidateTotals){
+const select=document.getElementById("selection")
+select.innerHTML=""
+let list=mode==="party"?Object.keys(partyTotals):Object.keys(candidateTotals)
+list.sort()
+list.forEach(v=>{
+let o=document.createElement("option")
+o.value=v
+ o.textContent=v
+select.appendChild(o)
+})
+select.onchange=updateChart
+}
+
+function updateChart(){
+const sel=document.getElementById("selection").value
+if(!sel)return
+let labels=[]
+let data=[]
+Object.keys(districts).forEach(d=>{
+labels.push(d)
+data.push(districts[d][sel]||0)
+})
+if(chart)chart.destroy()
+chart=new Chart(document.getElementById("chart"),{
+type:"bar",
+data:{labels:labels,datasets:[{label:"Stimmen",data:data}]},
+options:{responsive:true}
+})
+}
+
+function updateStackedChart(){
+let labels=Object.keys(districts)
+let parties=[...new Set(rows.map(r=>r.partei))]
+
+let datasets=parties.map(p=>({
+label:p,
+data:labels.map(d=>districts[d][p]||0)
+}))
+
+if(stackedChart)stackedChart.destroy()
+
+stackedChart=new Chart(document.getElementById("stackedChart"),{
+type:"bar",
+data:{labels:labels,datasets:datasets},
+options:{responsive:true,scales:{x:{stacked:true},y:{stacked:true}}}
+})
+}
+
+function updateCandidateTable(totals){
+const body=document.querySelector("#candidateTable tbody")
+body.innerHTML=""
+Object.entries(totals)
+.sort((a,b)=>b[1].stimmen-a[1].stimmen)
+.slice(0,20)
+.forEach(([name,v])=>{
+let tr=document.createElement("tr")
+tr.innerHTML=`<td>${name}</td><td>${v.partei}</td><td>${v.stimmen}</td><td class="status ${v.status}">${v.status}</td>`
+body.appendChild(tr)
+})
+}
+
+function updateMovementTable(moves){
+const body=document.querySelector("#movementTable tbody")
+body.innerHTML=""
+Object.entries(moves)
+.sort((a,b)=>b[1].diff-a[1].diff)
+.slice(0,30)
+.forEach(([name,v])=>{
+let tr=document.createElement("tr")
+tr.innerHTML=`<td>${name}</td><td>${v.partei}</td><td>${v.listen}</td><td>${v.platz}</td><td>${v.diff}</td>`
+body.appendChild(tr)
+})
+}
+
+function updatePartyTable(totals){
+const body=document.querySelector("#partyTable tbody")
+body.innerHTML=""
+Object.entries(totals)
+.sort((a,b)=>b[1]-a[1])
+.forEach(([p,v])=>{
+let tr=document.createElement("tr")
+tr.innerHTML=`<td>${p}</td><td>${v}</td>`
+body.appendChild(tr)
+})
+}
+
+function updateHeatmap(candidateTotals){
+const container=document.getElementById("heatmap")
+container.innerHTML=""
+
+let top=Object.entries(candidateTotals)
+.sort((a,b)=>b[1].stimmen-a[1].stimmen)
+.slice(0,15)
+
+let districtsList=Object.keys(districts)
+container.style.gridTemplateColumns=`150px repeat(${districtsList.length},1fr)`
+
+container.appendChild(document.createElement("div"))
+
+districtsList.forEach(d=>{
+let h=document.createElement("div")
+h.textContent=d
+container.appendChild(h)
+})
+
+let max=0
+rows.forEach(r=>{if(r.stimmen>max)max=r.stimmen})
+
+ top.forEach(([name])=>{
+let label=document.createElement("div")
+label.textContent=name
+container.appendChild(label)
+
+districtsList.forEach(d=>{
+let val=rows.filter(r=>r.kandidat===name&&r.bezirk===d)
+.reduce((s,r)=>s+r.stimmen,0)
+
+let cell=document.createElement("div")
+cell.className="heatcell"
+let intensity=val/max
+let color=`rgba(37,99,235,${0.2+intensity})`
+cell.style.background=color
+cell.textContent=val
+container.appendChild(cell)
+})
+})
+}
+</script>
+</body>
+</html>
