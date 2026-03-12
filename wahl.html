@@ -78,6 +78,8 @@ th{background:#f1f5f9}
 
 <div class="card full">
 <h3>Kandidaten-Heatmap (Top 20)</h3>
+<select id="heatmapPartyFilter" style="padding:8px 12px;border-radius:8px;border:1px solid #d1d5db;margin-bottom:10px">
+</select>
 <div id="heatmap" class="heatmap"></div>
 </div>
 
@@ -212,11 +214,22 @@ function updateTables(){
 
 function updateHeatmap(){
   const container=document.getElementById('heatmap'); container.innerHTML='';
-  let top=districtData.sort((a,b)=>b.stimmen-a.stimmen).filter((v,i,a)=>a.findIndex(t=>t.kandidat===v.kandidat)===i).slice(0,20);
+  
+  // Get selected party filter
+  const selectedParty=document.getElementById('heatmapPartyFilter').value;
+  
+  // Get top candidates, optionally filtered by party
+  let filteredData=overallData.length>0 ? overallData : districtData;
+  let candidates=filteredData.sort((a,b)=>b.stimmen-a.stimmen).filter((v,i,a)=>a.findIndex(t=>t.kandidat===v.kandidat)===i);
+  if(selectedParty){
+    candidates=candidates.filter(c=>c.partei===selectedParty);
+  }
+  let top=candidates.slice(0,20);
+  
   let districtsList=[...new Set(districtData.map(r=>r.bezirk))];
   container.style.gridTemplateColumns=`150px repeat(${districtsList.length},1fr)`;
 
-  // Find max percentage for auto-scaling
+  // Find max percentage for auto-scaling (only from filtered candidates)
   let maxPercent=0;
   top.forEach(v=>{
     districtsList.forEach(d=>{
@@ -231,7 +244,7 @@ function updateHeatmap(){
   container.appendChild(document.createElement('div'));
 
   // Header row with district names
-  districtsList.forEach(d=>{ let h=document.createElement('div'); h.textContent=d; container.appendChild(h); });
+  districtsList.forEach(d=>{ let h=document.createElement('div'); h.className='heatheader'; h.textContent=d; container.appendChild(h); });
 
   // Rows for each top candidate
   top.forEach(v=>{
@@ -253,6 +266,28 @@ function updateHeatmap(){
     });
 
   });
+  
+  // Update heatmap party filter options
+  updateHeatmapPartyFilter();
+}
+
+function updateHeatmapPartyFilter(){
+  const sel=document.getElementById('heatmapPartyFilter');
+  // Clear existing options first
+  sel.innerHTML='';
+  // Add "Alle Parteien" option
+  let option=document.createElement('option');
+  option.value='';
+  option.textContent='Alle Parteien';
+  sel.appendChild(option);
+  let parties=[...new Set(districtData.map(r=>r.partei))].sort();
+  parties.forEach(p=>{
+    let opt=document.createElement('option');
+    opt.value=p;
+    opt.textContent=p;
+    sel.appendChild(opt);
+  });
+  sel.onchange=updateHeatmap;
 }
 </script>
 </body>
