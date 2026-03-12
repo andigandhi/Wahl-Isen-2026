@@ -124,14 +124,21 @@ function setModeButtons(){
   document.getElementById("modeCandidate").classList.toggle("active",mode==="candidate")
 }
 
+let partyColors={};
+
 function handleFiles(files){
-  districtData=[]; overallData=[];
+  districtData=[]; overallData=[]; partyColors={};
   for(const file of files){
     if(file.name.toLowerCase()==='gesamt.csv'){
       Papa.parse(file,{header:true,complete:res=>{
         overallData=res.data.filter(r=>r.Partei).map(r=>({partei:r.Partei,kandidat:r.Name,listen:parseInt(r["Listen-Nr."]||0),platz:parseInt(r["Erreichter Platz"]||0),stimmen:parseInt(r.Stimmen||0),status:r.Status}));
         updateTables();
         updateSelection();
+      }});
+    } else if(file.name.toLowerCase()==='colors.csv'){
+      Papa.parse(file,{header:true,complete:res=>{
+        res.data.forEach(r=>{ if(r.Partei && r.Farbe) partyColors[r.Partei]=r.Farbe; });
+        updateStackedChart();
       }});
     } else {
       Papa.parse(file,{header:true,complete:res=>{
@@ -187,7 +194,7 @@ function updateStackedChart(){
   let datasets=parties.map((p,i)=>({
     label:p,
     data:labels.map(d=>((districtData.filter(r=>r.bezirk===d && r.partei===p).reduce((s,r)=>s+r.stimmen,0)/totalVotesPerDistrict[d])*100)),
-    backgroundColor:`hsl(${i*50%360},70%,50%)`
+    backgroundColor:partyColors[p] || `hsl(${i*50%360},70%,50%)`
   }));
   if(stackedChart) stackedChart.destroy();
   stackedChart=new Chart(document.getElementById("stackedChart"),{
@@ -234,7 +241,9 @@ function updateHeatmap(){
   let top=candidates.slice(0,20);
 
   let districtsList=[...new Set(districtData.map(r=>r.bezirk))].sort();
-  container.style.gridTemplateColumns=`150px repeat(${districtsList.length},1fr)`;
+  let hasMovementInfo=overallData.length>0;
+  let colCount=hasMovementInfo?districtsList.length+1:districtsList.length;
+  container.style.gridTemplateColumns=`150px auto repeat(${districtsList.length},1fr)`;
 
   // Find max percentage for auto-scaling (only from filtered candidates)
   let maxPercent=0;
@@ -250,13 +259,37 @@ function updateHeatmap(){
   // Top-left empty cell
   container.appendChild(document.createElement('div'));
 
-  // Header row with district names
+  // Header row with district names (+ movement header if available)
+  if(hasMovementInfo){
+    let header=document.createElement('div'); header.textContent=''; header.title='Listenplatz vs. erreichter Platz'; header.style.color='#666'; header.style.fontSize='12px'; container.appendChild(header);
+  }
   districtsList.forEach(d=>{ let h=document.createElement('div'); h.className='heatheader'; h.textContent=d; container.appendChild(h); });
 
   // Rows for each top candidate
   top.forEach(v=>{
     // Candidate name label
     let label=document.createElement('div'); label.textContent=v.kandidat; container.appendChild(label);
+
+    // Movement indicator column (if data available)
+    if(hasMovementInfo){
+      let candidateInfo=overallData.find(r=>r.kandidat===v.kandidat);
+      let movementCell=document.createElement('div');
+      movementCell.className='heatcell';
+      movementCell.style.background='transparent';
+      movementCell.style.fontSize='10px';
+      movementCell.style.textAlign='center';
+      if(candidateInfo && candidateInfo.listen && candidateInfo.platz){
+        let diff=candidateInfo.listen-candidateInfo.platz;
+        if(diff>0){ movementCell.style.color='green'; movementCell.textContent=`▲ ${diff}`; }
+        else if(diff<0){ movementCell.style.color='red'; movementCell.textContent=`▼ ${Math.abs(diff)}`; }
+        else movementCell.textContent='—';
+      }
+      container.appendChild(movementCell);
+    }
+
+    // Get party for this candidate to determine color
+    let candidateParty=districtData.find(r=>r.kandidat===v.kandidat)?.partei || '';
+    let partyColor=partyColors[candidateParty] || 'rgb(37,99,235)';
 
     // Heat cells for each district
     districtsList.forEach(d=>{
@@ -267,7 +300,7 @@ function updateHeatmap(){
       cell.className='heatcell';
       // Auto-scale opacity based on max percentage found
       let opacity=maxPercent>0 ? 0.2 + (percent/maxPercent * 0.8) : 0.2;
-      cell.style.background=`rgba(37,99,235,${opacity})`;
+      cell.style.background=`${partyColor.replace('rgb','rgba').replace(')',`,${opacity})`)}`;
       cell.textContent=`${percent.toFixed(1)}%`;
       container.appendChild(cell);
     });
