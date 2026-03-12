@@ -78,7 +78,10 @@ th{background:#f1f5f9}
 
 <div class="card full">
 <h3>Kandidaten-Heatmap (Top 20)</h3>
-<select id="heatmapPartyFilter" style="padding:8px 12px;border-radius:8px;border:1px solid #d1d5db;margin-bottom:10px">
+<select id="heatmapPartyFilter" style="padding:8px 12px;border-radius:8px;border:1px solid #d1d5db;margin-bottom:10px"></select>
+<select id="heatmapStatusFilter" style="padding:8px 12px;border-radius:8px;border:1px solid #d1d5db;margin-bottom:10px">
+  <option value="">Alle Kandidaten</option>
+  <option value="Gewählt">Nur Gewählte</option>
 </select>
 <div id="heatmap" class="heatmap"></div>
 </div>
@@ -214,18 +217,22 @@ function updateTables(){
 
 function updateHeatmap(){
   const container=document.getElementById('heatmap'); container.innerHTML='';
-  
-  // Get selected party filter
+
+  // Get selected filters
   const selectedParty=document.getElementById('heatmapPartyFilter').value;
-  
-  // Get top candidates, optionally filtered by party
+  const selectedStatus=document.getElementById('heatmapStatusFilter').value;
+
+  // Get top candidates, optionally filtered by party and status
   let filteredData=overallData.length>0 ? overallData : districtData;
   let candidates=filteredData.sort((a,b)=>b.stimmen-a.stimmen).filter((v,i,a)=>a.findIndex(t=>t.kandidat===v.kandidat)===i);
-  if(selectedParty){
+  if(selectedParty!=='Alle Parteien' && selectedParty!==''){
     candidates=candidates.filter(c=>c.partei===selectedParty);
   }
+  if(selectedStatus && overallData.length>0){
+    candidates=candidates.filter(c=>c.status===selectedStatus);
+  }
   let top=candidates.slice(0,20);
-  
+
   let districtsList=[...new Set(districtData.map(r=>r.bezirk))];
   container.style.gridTemplateColumns=`150px repeat(${districtsList.length},1fr)`;
 
@@ -266,28 +273,43 @@ function updateHeatmap(){
     });
 
   });
-  
-  // Update heatmap party filter options
-  updateHeatmapPartyFilter();
+
+  // Update heatmap filter options
+  updateHeatmapFilters();
 }
 
-function updateHeatmapPartyFilter(){
-  const sel=document.getElementById('heatmapPartyFilter');
-  // Clear existing options first
-  sel.innerHTML='';
-  // Add "Alle Parteien" option
+function updateHeatmapFilters(){
+  // Update party filter - preserve current selection
+  const partySel=document.getElementById('heatmapPartyFilter');
+  const currentPartyValue=partySel.value;
+  partySel.innerHTML='';
   let option=document.createElement('option');
   option.value='';
   option.textContent='Alle Parteien';
-  sel.appendChild(option);
+  partySel.appendChild(option);
   let parties=[...new Set(districtData.map(r=>r.partei))].sort();
   parties.forEach(p=>{
     let opt=document.createElement('option');
     opt.value=p;
     opt.textContent=p;
-    sel.appendChild(opt);
+    partySel.appendChild(opt);
   });
-  sel.onchange=updateHeatmap;
+  if(currentPartyValue && parties.includes(currentPartyValue)){
+    partySel.value=currentPartyValue;
+  }else{
+    partySel.value='';
+  }
+  partySel.onchange=updateHeatmap;
+
+  // Update status filter - preserve current selection
+  const statusSel=document.getElementById('heatmapStatusFilter');
+  const currentStatusValue=statusSel.value;
+  statusSel.innerHTML='<option value="">Alle Kandidaten</option><option value="Gewählt">Nur Gewählte</option>';
+  // Only set value if it's valid (not empty string unless that was the original)
+  if(currentStatusValue && (currentStatusValue==='' || currentStatusValue==='Gewählt')){
+    statusSel.value=currentStatusValue;
+  }
+  statusSel.onchange=updateHeatmap;
 }
 </script>
 </body>
