@@ -164,7 +164,7 @@ function updateSelection(){
 function updateChart(){
   const sel=document.getElementById("selection").value
   if(!sel) return;
-  let labels=[...new Set(districtData.map(r=>r.bezirk))]
+  let labels=[...new Set(districtData.map(r=>r.bezirk))].sort();
   let totalVotesPerDistrict={}
   labels.forEach(d=>{ totalVotesPerDistrict[d]=districtData.filter(r=>r.bezirk===d).reduce((s,r)=>s+r.stimmen,0); });
   let data=labels.map(d=>{
@@ -180,8 +180,8 @@ function updateChart(){
 }
 
 function updateStackedChart(){
-  let labels=[...new Set(districtData.map(r=>r.bezirk))]
-  let parties=[...new Set(districtData.map(r=>r.partei))]
+  let labels=[...new Set(districtData.map(r=>r.bezirk))].sort();
+  let parties=[...new Set(districtData.map(r=>r.partei))].sort();
   let totalVotesPerDistrict={}
   labels.forEach(d=>{ totalVotesPerDistrict[d]=districtData.filter(r=>r.bezirk===d).reduce((s,r)=>s+r.stimmen,0); });
   let datasets=parties.map((p,i)=>({
@@ -193,7 +193,7 @@ function updateStackedChart(){
   stackedChart=new Chart(document.getElementById("stackedChart"),{
     type:'bar',
     data:{labels:labels,datasets:datasets},
-    options:{responsive:true,scales:{x:{stacked:true},y:{stacked:true,min:0,ticks:{callback:v=>v+'%'}}}}
+    options:{responsive:true,scales:{x:{stacked:false},y:{stacked:false,min:0,ticks:{callback:v=>v+'%'}}}}
   });
 }
 
@@ -233,7 +233,7 @@ function updateHeatmap(){
   }
   let top=candidates.slice(0,20);
 
-  let districtsList=[...new Set(districtData.map(r=>r.bezirk))];
+  let districtsList=[...new Set(districtData.map(r=>r.bezirk))].sort();
   container.style.gridTemplateColumns=`150px repeat(${districtsList.length},1fr)`;
 
   // Find max percentage for auto-scaling (only from filtered candidates)
