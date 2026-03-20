@@ -108,13 +108,14 @@ let overallData=[]
 let chart
 let stackedChart
 let mode="party"
+let loadedFromJson=false
 
 dropzone.onclick=()=>fileInput.click()
-fileInput.addEventListener("change",e=>handleFiles(e.target.files))
+fileInput.addEventListener("change",e=>{loadedFromJson=false;handleFiles(e.target.files)})
 
 dropzone.addEventListener("dragover",e=>{e.preventDefault();dropzone.classList.add("dragover")})
 dropzone.addEventListener("dragleave",()=>dropzone.classList.remove("dragover"))
-dropzone.addEventListener("drop",e=>{e.preventDefault();dropzone.classList.remove("dragover");handleFiles(e.dataTransfer.files)})
+dropzone.addEventListener("drop",e=>{e.preventDefault();dropzone.classList.remove("dragover");loadedFromJson=false;handleFiles(e.dataTransfer.files)})
 
 document.getElementById("modeParty").onclick=()=>{mode="party";setModeButtons();updateSelection()}
 document.getElementById("modeCandidate").onclick=()=>{mode="candidate";setModeButtons();updateSelection()}
@@ -125,6 +126,61 @@ function setModeButtons(){
 }
 
 let partyColors={};
+
+// Load files from files.json
+fetch('csv/files.json')
+  .then(response=>response.json())
+  .then(files=>{
+    if(files && files.length>0){
+      let loadedCount=0;
+      files.forEach(filename=>{
+        fetch('csv/'+filename)
+          .then(resp=>resp.text())
+          .then(csvText=>{
+            Papa.parse(csvText,{header:true,complete:res=>{
+              handleParsedData(filename,res.data);
+              loadedCount++;
+              if(loadedCount===files.length) {
+                loadedFromJson=true;
+                updateTables();
+                updateStackedChart();
+                updateSelection();
+                updateHeatmap();
+              }
+            }});
+          })
+          .catch(err=>{
+            console.error('Failed to load',filename,err);
+            loadedCount++;
+            if(loadedCount===files.length) {
+              loadedFromJson=true;
+              updateTables();
+              updateStackedChart();
+              updateSelection();
+              updateHeatmap();
+            }
+          });
+      });
+    } else {
+      dropzone.textContent='Keine Dateien in files.json gefunden oder leerer Ordner'
+    }
+  })
+  .catch(err=>{
+    console.error('Failed to load files.json',err);
+  })
+
+function handleParsedData(filename,data){
+  if(filename.toLowerCase()==='gesamt.csv'){
+    overallData=data.filter(r=>r.Partei).map(r=>({partei:r.Partei,kandidat:r.Name,listen:parseInt(r["Listen-Nr."]||0),platz:parseInt(r["Erreichter Platz"]||0),stimmen:parseInt(r.Stimmen||0),status:r.Status}));
+  } else if(filename.toLowerCase()==='colors.csv'){
+    data.forEach(r=>{ if(r.Partei && r.Farbe) partyColors[r.Partei]=r.Farbe; });
+  } else {
+    const districtName=filename.replace('.csv','');
+    data.filter(r=>r.Partei).forEach(r=>{
+      districtData.push({bezirk:districtName,partei:r.Partei,kandidat:r.Name,stimmen:parseInt(r.Stimmen||0)});
+    });
+  }
+}
 
 function handleFiles(files){
   districtData=[]; overallData=[]; partyColors={};
@@ -343,6 +399,7 @@ function updateHeatmapFilters(){
     statusSel.value=currentStatusValue;
   }
   statusSel.onchange=updateHeatmap;
+  
 }
 </script>
 </body>
