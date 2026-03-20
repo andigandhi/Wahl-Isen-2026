@@ -1,0 +1,86 @@
+Partei,Listen-Nr.,Name,Erreichter Platz,Stimmen,Status
+CSU,1,Steiner Tobias,1,2038,Gewählt
+CSU,3,Schex Bernhard,2,1989,Gewählt
+CSU,2,Feuerer Michael,3,1686,Gewählt
+CSU,4,Aicher Erhard,4,1393,Gewählt
+CSU,5,Keilhacker Josef,5,1368,Gewählt
+CSU,13,Gaigl Thomas,6,1054,Gewählt
+CSU,11,Posch Irmgard,7,996,Nachrücker
+CSU,7,Feuerer Franziska,8,875,Nachrücker
+CSU,10,Grasser Christine,9,844,Nachrücker
+CSU,12,Rappold Albert,10,757,Nachrücker
+CSU,9,Zech Christian,11,740,Nachrücker
+CSU,8,Gersbach Michael,12,651,Nachrücker
+CSU,6,Neugebauer Robert,13,645,Nachrücker
+CSU,14,Faßl Elisabeth,14,601,Nachrücker
+CSU,18,Buchholz Stephan,15,523,Nachrücker
+CSU,17,Greimel Alexander,16,505,Nachrücker
+CSU,19,Exner Rainer,17,480,Nachrücker
+CSU,16,Rex Jan,18,444,Nachrücker
+CSU,15,Rex Alexander,19,423,Nachrücker
+CSU,20,Beyer Alessandro,20,378,Nachrücker
+GRÜNE,1,Geiger Lena,1,1596,Gewählt
+GRÜNE,2,Maier Andreas,2,1444,Gewählt
+GRÜNE,3,Maier Manuela,3,1211,Gewählt
+GRÜNE,6,Falterer Andrea,4,477,Nachrücker
+GRÜNE,11,Rieger Petra,5,383,Nachrücker
+GRÜNE,5,Ludwig Eva,6,358,Nachrücker
+GRÜNE,7,Borgmann Brigitte,7,346,Nachrücker
+GRÜNE,8,Wittmann Markus,8,327,Nachrücker
+GRÜNE,4,von der Weppen Julia,9,326,Nachrücker
+GRÜNE,9,Cronauer Cornelia,10,291,Nachrücker
+GRÜNE,14,Kruppa Sebastian,11,281,Nachrücker
+GRÜNE,12,Oxenius Tassilo,12,272,Nachrücker
+GRÜNE,13,Mayer Ursula,13,259,Nachrücker
+GRÜNE,10,Müller Harald,14,253,Nachrücker
+GRÜNE,15,Schütz Andreas,15,232,Nachrücker
+SPD,1,Kunze Michael,1,895,Gewählt
+SPD,3,Aimer-Kollroß Gerhard,2,742,Nachrücker
+SPD,2,Berndt Sarah,3,352,Nachrücker
+SPD,4,Tarantik Sabrina,4,232,Nachrücker
+SPD,5,Kunze Marc,5,228,Nachrücker
+SPD,7,Kinzel Karl,6,205,Nachrücker
+SPD,6,Kunzmann Rosa,7,175,Nachrücker
+SPD,8,Kollmus-Lahner Monika,8,167,Nachrücker
+SPD,9,Berndt Mathias,9,159,Nachrücker
+SPD,10,Ehrhardt Ulrike,10,148,Nachrücker
+"FWG Isen",1,Hibler Irmgard,1,2552,Gewählt
+"FWG Isen",2,Lohmaier Markus,2,1775,Gewählt
+"FWG Isen",3,Schrimpf Hans,3,1692,Gewählt
+"FWG Isen",4,Betz Wolfgang,4,1581,Gewählt
+"FWG Isen",6,Brenner Florian,5,1113,Gewählt
+"FWG Isen",11,"Grasser Andreas",6,964,Gewählt
+"FWG Isen",5,Schwimmer Anita,7,899,Nachrücker
+"FWG Isen",9,Koxholt Melanie,8,896,Nachrücker
+"FWG Isen",7,Groß Christine,9,847,Nachrücker
+"FWG Isen",15,Posch Bernhard,10,828,Nachrücker
+"FWG Isen",8,Gaigl Franz,11,773,Nachrücker
+"FWG Isen",18,Mergenthaler Angelika,12,677,Nachrücker
+"FWG Isen",19,Holze Philipp,13,649,Nachrücker
+"FWG Isen",10,Kowalski Daniela,14,589,Nachrücker
+"FWG Isen",20,Forstmaier Petra,15,582,Nachrücker
+"FWG Isen",16,Pritz Michaela,16,554,Nachrücker
+"FWG Isen",13,Kowalski Martin,17,532,Nachrücker
+"FWG Isen",17,Raich Markus,18,519,Nachrücker
+"FWG Isen",12,Keller-Heinrich Patricia,19,411,Nachrücker
+"FWG Isen",14,Keicher Harald,19,411,Nachrücker
+Mittbach-Liste,1,Jell Martin,1,1352,Gewählt
+Mittbach-Liste,2,Liebl Lorenz,2,1343,Gewählt
+Mittbach-Liste,5,Pointner Michael,3,724,Gewählt
+Mittbach-Liste,3,Ziegler Sebastian,4,690,Gewählt
+Mittbach-Liste,14,"Lanzl Josef jun.",5,642,Nachrücker
+Mittbach-Liste,7,Bürger Fritjof,6,587,Nachrücker
+Mittbach-Liste,9,Perzl Andreas,7,533,Nachrücker
+Mittbach-Liste,6,Stiglmeier Lisa,8,506,Nachrücker
+Mittbach-Liste,20,Hacker Markus,9,486,Nachrücker
+Mittbach-Liste,4,Hacker Florian,10,433,Nachrücker
+Mittbach-Liste,10,Wimmer Barbara,11,424,Nachrücker
+Mittbach-Liste,15,"Hacker Michael jun.",12,397,Nachrücker
+Mittbach-Liste,8,Wimmer Richard,13,383,Nachrücker
+Mittbach-Liste,13,Huber Leonhard,14,364,Nachrücker
+Mittbach-Liste,11,Fruth Matthias,15,350,Nachrücker
+Mittbach-Liste,18,Gaigl Alois,16,315,Nachrücker
+Mittbach-Liste,19,Herzog Ludwig,17,266,Nachrücker
+Mittbach-Liste,17,Hacker Johannes,18,254,Nachrücker
+Mittbach-Liste,12,Kellerbauer Michael,19,223,Nachrücker
+Mittbach-Liste,16,Berger Thomas,20,220,Nachrücker
