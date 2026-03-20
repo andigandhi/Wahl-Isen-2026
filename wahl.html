@@ -26,6 +26,7 @@ th{background:#f1f5f9}
 .status.Nachrücker{color:#d97706}
 .heatmap{display:grid;gap:4px}
 .heatcell{padding:6px;font-size:12px;text-align:center;border-radius:4px;color:white}
+#heatmap{overflow-x:auto;white-space:nowrap}
 </style>
 </head>
 
@@ -77,13 +78,15 @@ th{background:#f1f5f9}
 </div>
 
 <div class="card full">
-<h3>Kandidaten-Heatmap (Top 20)</h3>
+<h3>Kandidaten-Heatmap</h3>
 <select id="heatmapPartyFilter" style="padding:8px 12px;border-radius:8px;border:1px solid #d1d5db;margin-bottom:10px"></select>
 <select id="heatmapStatusFilter" style="padding:8px 12px;border-radius:8px;border:1px solid #d1d5db;margin-bottom:10px">
   <option value="">Alle Kandidaten</option>
   <option value="Gewählt">Nur Gewählte</option>
 </select>
+<div class="table-wrap">
 <div id="heatmap" class="heatmap"></div>
+</div>
 </div>
 
 <div class="card full">
@@ -294,7 +297,7 @@ function updateHeatmap(){
   if(selectedStatus && overallData.length>0){
     candidates=candidates.filter(c=>c.status===selectedStatus);
   }
-  let top=candidates.slice(0,20);
+  let top=candidates;
 
   let districtsList=[...new Set(districtData.map(r=>r.bezirk))].sort();
   let hasMovementInfo=overallData.length>0;
